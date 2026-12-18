@@ -1,4 +1,4 @@
-export const WHATSAPP_NUMBER='5511914981491';
+export const WHATSAPP_NUMBER='5511953594351';
 const money=cents=>(cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/[\u00a0\u202f]/g,' ');
 const clean=value=>String(value||'').replace(/[\r\n*_~`]/g,' ').trim();
 export function buildOrder(cart,products,user,details,reference,date=new Date()){

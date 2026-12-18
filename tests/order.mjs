@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {buildOrder} from '../src/order.js';
 const user={name:'Ana',email:'ana@example.com'},products=[{id:'p1',name:'Blusa Rosa',category:'Feminino',type:'Blusa',size:'M',price:49.9},{id:'p2',name:'Tênis',category:'Calçados',type:'Tênis',size:'37',price:79.9}],cart=[{id:'p1',qty:2,price:1},{id:'p2',qty:1}],details={name:'Ana Silva',phone:'(11) 99999-9999',delivery:'Entrega',address:'Rua A, 12, Centro, São Paulo/SP, CEP 01000-000',notes:'Entregar à tarde.'};
 const order=buildOrder(cart,products,user,details,'NB-TESTE',new Date('2026-12-18T15:00:00Z'));
-assert.equal(order.subtotal,17970);assert.equal(order.count,3);const url=new URL(order.url);assert.equal(url.hostname,'wa.me');assert.equal(url.pathname,'/5511914981491');assert.equal(url.searchParams.get('text'),order.text);
+assert.equal(order.subtotal,17970);assert.equal(order.count,3);const url=new URL(order.url);assert.equal(url.hostname,'wa.me');assert.equal(url.pathname,'/5511953594351');assert.equal(url.searchParams.get('text'),order.text);
 for(const content of ['Ana Silva','ana@example.com','Blusa Rosa','Tênis','Quantidade: 2','R$ 179,70','Rua A','Frete: a combinar','NB-TESTE'])assert.ok(order.text.includes(content),content);
 assert.ok(!order.text.includes('Código:'));assert.ok(!order.text.includes('PAGAMENTO'));assert.ok(!order.text.includes('*'));assert.ok(!order.text.includes('Olá!'));
 const sample=buildOrder([{id:'p1',qty:1}],[{...products[0],price:5000}],user,{...details,delivery:'Retirada'},'NB-0A8075F2',new Date('2026-12-18T16:37:10Z'));
