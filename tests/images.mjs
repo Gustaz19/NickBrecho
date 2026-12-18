@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {resolveImageUrl,productImage} from '../src/images.js';
+const id='1LG32N_CcoUA7Wk_5tS3wc79cgctz6gj0',expected=`https://drive.google.com/thumbnail?id=${id}&sz=w1600`;
+assert.equal(resolveImageUrl(`https://drive.google.com/file/d/${id}/view?usp=sharing`),expected);
+assert.equal(resolveImageUrl(`https://drive.google.com/open?id=${id}`),expected);
+assert.equal(resolveImageUrl(`https://drive.google.com/uc?export=view&id=${id}`),expected);
+assert.equal(resolveImageUrl(`https://drive.google.com/file/d/${id}/view?resourcekey=abc`),expected+'&resourcekey=abc');
+assert.equal(resolveImageUrl('https://example.com/image.jpg'),'https://example.com/image.jpg');
+assert.equal(resolveImageUrl(`https://drive.google.com.evil.test/open?id=${id}`),`https://drive.google.com.evil.test/open?id=${id}`);
+assert.equal(productImage({image:'shoes',imageUrl:''}),'/assets/shoes.png');
+console.log('Links Drive compartilhados, open, uc, resourcekey e imagens convencionais aprovados.');

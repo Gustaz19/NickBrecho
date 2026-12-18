@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {restoreRememberedSession,rememberSession,clearRememberedSession} from '../src/auth.js';
+const memory=()=>{const data=new Map();return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)}};
+globalThis.localStorage=memory();globalThis.sessionStorage=memory();
+const user={name:'Cliente',email:'cliente@example.com',role:'customer',token:'test-session'};
+sessionStorage.setItem('nick-session',JSON.stringify(user));assert.equal(restoreRememberedSession(),null);assert.equal(sessionStorage.getItem('nick-session'),null);
+rememberSession(user,false);assert.equal(restoreRememberedSession(),null);
+rememberSession(user,true);assert.deepEqual(restoreRememberedSession(),user);
+rememberSession(user,false);assert.equal(restoreRememberedSession(),null);
+rememberSession(user,true);clearRememberedSession();assert.equal(restoreRememberedSession(),null);
+localStorage.setItem('nick-remembered-session',JSON.stringify({user,expiresAt:Date.now()-1}));assert.equal(restoreRememberedSession(),null);
+localStorage.setItem('nick-remembered-session','invalid');assert.equal(restoreRememberedSession(),null);
+console.log('Login sem persistência por padrão, escolha explícita, saída, expiração e remoção da sessão antiga aprovados.');

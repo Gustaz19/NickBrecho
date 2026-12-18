@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {cepDigits,formatCep,formatAddress,lookupCep} from '../src/address.js';
+assert.equal(cepDigits('01001-000'),'01001000');assert.equal(formatCep('01001000'),'01001-000');
+const response={logradouro:'Praça da Sé',bairro:'Sé',localidade:'São Paulo',uf:'SP'};
+const address=await lookupCep('01001-000',{fetcher:async url=>{assert.equal(url,'https://viacep.com.br/ws/01001000/json/');return {ok:true,json:async()=>response}}});
+assert.equal(formatAddress({...address,cep:'01001000',number:'123',complement:'Apto. 2'}),'Praça da Sé, 123 · Apto. 2 · Sé · São Paulo/SP · CEP 01001-000');
+assert.equal(formatAddress({...address,cep:'01001000',number:''}),'');
+assert.equal(formatAddress({...address,cep:'010',number:'1'}),'');
+await assert.rejects(lookupCep('123',{fetcher:()=>{throw new Error('A API não deve ser chamada')}}),/8 dígitos/);
+await assert.rejects(lookupCep('99999999',{fetcher:async()=>({ok:true,json:async()=>({erro:true})})}),/não encontrado/);
+await assert.rejects(lookupCep('01001000',{fetcher:async()=>({ok:false})}),/manualmente/);
+await assert.rejects(lookupCep('01001000',{fetcher:async()=>({ok:true,json:async()=>({})})}),/incompleta/);
+assert.ok(formatAddress({cep:'01001000',street:'Rua manual',number:'S/N',neighborhood:'Centro',city:'São Paulo',state:'SP'}));
+console.log('ViaCEP — máscara, consulta, endereço formatado, campos obrigatórios, CEP inexistente, falha e preenchimento manual aprovados.');

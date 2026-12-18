@@ -1,0 +1,15 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {cepDigits,formatCep,formatAddress,lookupCep} from './address';
+export default function AddressFields({onChange}){
+const[fields,setFields]=useState({cep:'',street:'',number:'',complement:'',neighborhood:'',city:'',state:''}),[status,setStatus]=useState(''),[loading,setLoading]=useState(false),[retry,setRetry]=useState(0),callback=useRef(onChange);callback.current=onChange;
+useEffect(()=>{callback.current(formatAddress(fields))},[fields]);
+useEffect(()=>{
+  if(fields.cep.length!==8){setLoading(false);setStatus('');return}
+  let active=true;const controller=new AbortController();let timeout;
+  const timer=setTimeout(async()=>{setLoading(true);setStatus('Buscando endereço...');timeout=setTimeout(()=>controller.abort(),10000);try{const address=await lookupCep(fields.cep,{signal:controller.signal});if(active){setFields(old=>({...old,...address}));setStatus(address.street&&address.neighborhood?'Endereço encontrado. Informe o número e confira os dados.':'CEP encontrado. Complete os campos do endereço.')}}catch(e){if(active)setStatus(e.name==='AbortError'?'A consulta demorou. Você pode preencher o endereço manualmente.':e.message)}finally{clearTimeout(timeout);if(active)setLoading(false)}},350);
+  return()=>{active=false;clearTimeout(timer);clearTimeout(timeout);controller.abort()};
+},[fields.cep,retry]);
+function update(key,value){if(key==='cep'){setFields(old=>({...old,cep:cepDigits(value),street:'',neighborhood:'',city:'',state:''}));setStatus('')}else setFields(old=>({...old,[key]:key==='state'?value.toUpperCase():value}))}
+const input=(key,label,props={})=><label>{label}<input required={key!=='complement'} maxLength={key==='state'?2:150} disabled={loading&&['street','neighborhood','city','state'].includes(key)} value={fields[key]} onChange={e=>update(key,e.target.value)} {...props}/></label>;
+return <fieldset className="address-fields"><legend>Endereço de entrega</legend><label>CEP<input required inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" maxLength={9} pattern="[0-9]{5}-?[0-9]{3}" value={formatCep(fields.cep)} onChange={e=>update('cep',e.target.value)} onBlur={()=>{if(fields.cep&&fields.cep.length!==8)setStatus('Informe os 8 dígitos do CEP.')}}/></label>{status&&<p className="cep-status" role="status" aria-live="polite">{status}</p>}<button type="button" className="account-secondary" disabled={loading||fields.cep.length!==8} onClick={()=>setRetry(old=>old+1)}>Consultar CEP novamente</button>{input('street','Rua / Logradouro',{autoComplete:'address-line1'})}<div className="address-row">{input('number','Número',{placeholder:'123 ou S/N'})}{input('complement','Complemento (opcional)',{autoComplete:'address-line2',placeholder:'Apto., bloco...'})}</div>{input('neighborhood','Bairro')}<div className="address-row">{input('city','Cidade',{autoComplete:'address-level2'})}{input('state','UF',{autoComplete:'address-level1',pattern:'[A-Z]{2}',placeholder:'SP'})}</div></fieldset>
+}
