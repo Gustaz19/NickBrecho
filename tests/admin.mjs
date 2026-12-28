@@ -4,4 +4,10 @@ assert.equal(parsePrice('5.000,00'),5000);assert.equal(parsePrice('R$ 49,90'),49
 const product={name:'Blusa',type:'Blusas',size:'M',price:'49,90',description:'Blusa em bom estado.',imageUrl:'https://drive.google.com/file/d/id/view'};
 assert.equal(validateProduct(product),'');assert.ok(validateProduct({...product,price:'-1'}));assert.ok(validateProduct({...product,name:''}));assert.ok(validateProduct({...product,imageUrl:'javascript:alert(1)'}));
 assert.ok(validateProduct({...product,imageUrl:'data:image/png;base64,AAA'}));assert.equal(validateProduct({...product,imageUrl:'data:image/png;base64,AAA'},{local:true}),'');
+const photos=Array.from({length:5},(_,i)=>`https://example.com/${i}.jpg`);
+assert.equal(validateProduct({...product,imageUrls:photos}),'');
+assert.ok(validateProduct({...product,imageUrls:[...photos,photos[0]]}));
+assert.ok(validateProduct({...product,imageUrls:[...photos.slice(0,4),'javascript:alert(1)']}));
+assert.ok(validateProduct({...product,imageUrls:['https://example.com/'+'a'.repeat(2000)]}));
+assert.equal(validateProduct({...product,imageUrls:['data:image/png;base64,AAA',...photos.slice(0,4)]},{local:true}),'');
 console.log('Painel — preços brasileiros, campos obrigatórios, URLs de imagem e upload local aprovados.');

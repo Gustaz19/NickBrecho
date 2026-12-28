@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {resolveImageUrl,productImage} from '../src/images.js';
+import {resolveImageUrl,productImage,productImages,productPhotoUrls} from '../src/images.js';
 const id='1LG32N_CcoUA7Wk_5tS3wc79cgctz6gj0',expected=`https://drive.google.com/thumbnail?id=${id}&sz=w1600`;
 assert.equal(resolveImageUrl(`https://drive.google.com/file/d/${id}/view?usp=sharing`),expected);
 assert.equal(resolveImageUrl(`https://drive.google.com/open?id=${id}`),expected);
@@ -8,4 +8,11 @@ assert.equal(resolveImageUrl(`https://drive.google.com/file/d/${id}/view?resourc
 assert.equal(resolveImageUrl('https://example.com/image.jpg'),'https://example.com/image.jpg');
 assert.equal(resolveImageUrl(`https://drive.google.com.evil.test/open?id=${id}`),`https://drive.google.com.evil.test/open?id=${id}`);
 assert.equal(productImage({image:'shoes',imageUrl:''}),'/assets/shoes.png');
+const photos=Array.from({length:5},(_,i)=>`https://example.com/${i}.jpg`);
+assert.deepEqual(productImages({imageUrls:photos}),photos);
+assert.equal(productImage({imageUrl:'https://example.com/old.jpg',imageUrls:photos}),photos[0]);
+assert.deepEqual(productPhotoUrls({imageUrls:JSON.stringify(photos)}),photos);
+assert.deepEqual(productImages({imageUrls:[],imageUrl:'https://example.com/old.jpg'}),['https://example.com/old.jpg']);
+assert.equal(productImages({imageUrls:[...photos,...photos]}).length,5);
+assert.equal(productImages({imageUrls:[`https://drive.google.com/file/d/${id}/view`]} )[0],expected);
 console.log('Links Drive compartilhados, open, uc, resourcekey e imagens convencionais aprovados.');

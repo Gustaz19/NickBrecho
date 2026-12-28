@@ -9,4 +9,12 @@ export function resolveImageUrl(value){
   const resourceKey=url.searchParams.get('resourcekey');if(resourceKey)image.searchParams.set('resourcekey',resourceKey);
   return image.href;
 }
-export const productImage=p=>resolveImageUrl(p.imageUrl)||'/assets/'+(p.image||'clothes')+'.png';
+export const MAX_PRODUCT_PHOTOS=5;
+export function productPhotoUrls(p){
+  let urls=p.imageUrls;
+  if(typeof urls==='string'){try{urls=JSON.parse(urls)}catch{urls=[]}}
+  const photos=Array.isArray(urls)?urls.filter(url=>typeof url==='string'&&url.trim()).map(url=>url.trim()):[];
+  return photos.length?photos:(p.imageUrl?[String(p.imageUrl).trim()]:[]);
+}
+export function productImages(p){const photos=productPhotoUrls(p).slice(0,MAX_PRODUCT_PHOTOS);return photos.length?photos.map(resolveImageUrl):['/assets/'+(p.image||'clothes')+'.png']}
+export const productImage=p=>productImages(p)[0];

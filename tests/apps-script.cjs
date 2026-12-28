@@ -28,6 +28,25 @@ assert.equal(post({action:'saveProduct',product}).ok,false);assert.equal(post({a
 assert.equal(post({action:'saveProduct',token:admin.token,product:{...product,price:-1}}).ok,false);
 assert.equal(post({action:'saveProduct',token:admin.token,product:{...product,imageUrl:'data:image/png;base64,AAAA'}}).ok,false);
 assert.equal(post({action:'saveProduct',token:admin.token,product}).products.length,1);
+assert.equal(post({action:'saveProduct',token:admin.token,product:{...product,size:' P, M;G, P '}}).products[0].size,'P, M, G');
+assert.equal(JSON.parse(context.doGet()).products[0].size,'P, M, G');
+assert.equal(post({action:'saveProduct',token:admin.token,product:{...product,size:', ;'}}).ok,false);
+assert.equal(post({action:'saveProduct',token:admin.token,product:{...product,size:'a'.repeat(21)}}).ok,false);
+assert.equal(post({action:'saveProduct',token:admin.token,product:{...product,size:'36, 37, 38'}}).products[0].size,'36, 37, 38');
+const photos=Array.from({length:5},(_,i)=>`https://example.com/${i}.jpg`);
+assert.equal(post({action:'saveProduct',token:admin.token,product:{...product,imageUrls:[...photos,photos[0]]}}).ok,false);
+assert.equal(post({action:'saveProduct',token:admin.token,product:{...product,imageUrls:[photos[0],'javascript:alert(1)']}}).ok,false);
+const gallery=post({action:'saveProduct',token:admin.token,product:{...product,imageUrls:photos}}).products[0];
+assert.deepEqual(gallery.imageUrls,photos);assert.equal(gallery.imageUrl,photos[0]);
+assert.deepEqual(JSON.parse(context.doGet()).products[0].imageUrls,photos);
+assert.equal(sheets.get('Produtos').rows[0][11],'imageUrls');
+assert.deepEqual(JSON.parse(sheets.get('Produtos').rows[1][11]),photos);
+// Simula uma planilha anterior à galeria, preservando a foto e os dados existentes.
+sheets.get('Produtos').rows.forEach(row=>row.splice(11));context.configurar();
+assert.equal(sheets.get('Produtos').rows[0][11],'imageUrls');
+assert.equal(sheets.get('Produtos').rows[1][1],product.name);
+assert.deepEqual(JSON.parse(context.doGet()).products[0].imageUrls,[photos[0]]);
+assert.deepEqual(post({action:'saveProduct',token:admin.token,product:{...product,imageUrl:photos[1]}}).products[0].imageUrls,[photos[1]]);
 assert.equal(post({action:'getFavorites'}).ok,false);
 assert.ok(!post({action:'getFavorites',token:'expired-token'}).error.includes('administrador'));
 assert.ok(!post({action:'unknownAction',token:buyer.token}).error.includes('administrador'));

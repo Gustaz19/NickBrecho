@@ -14,9 +14,16 @@ O endereço salvo no painel vale para este navegador. Para que uma versão hospe
 
 ## Produtos
 
-A aba Produtos tem as colunas `id`, `name`, `category`, `type`, `price`, `size`, `tag`, `subtitle`, `description`, `image`, `imageUrl`. Mantenha os cabeçalhos e sua ordem. Preços devem ser valores numéricos. O painel cadastra e atualiza os campos automaticamente. Não altere o identificador de uma peça existente.
+Para habilitar até 5 fotos por produto, substitua o código do Apps Script pelo `code.gs` atualizado, execute `configurar` e publique uma nova versão da implantação existente. A configuração acrescenta a coluna `imageUrls` sem apagar os produtos. O painel salva nessa coluna uma lista JSON com os links das fotos e mantém a primeira em `imageUrl` como capa. Produtos antigos com uma única foto continuam funcionando. No modo local, selecione até 5 arquivos; no modo conectado, use o botão **Adicionar foto** para informar até 5 links. Ao abrir o produto, navegue pelas setas, pelos indicadores, pelas teclas de direção ou deslize no celular.
+
+
+A aba Produtos tem as colunas `id`, `name`, `category`, `type`, `price`, `size`, `tag`, `subtitle`, `description`, `image`, `imageUrl`, `imageUrls`. Mantenha os cabeçalhos e sua ordem. Preços devem ser valores numéricos. O painel cadastra e atualiza os campos automaticamente. Não altere o identificador de uma peça existente.
 
 No modo conectado, as fotos aceitam links HTTPS públicos diretos e links compartilhados do Google Drive no formato `https://drive.google.com/file/d/ID/view`. Cole o link no campo URL da foto ou na coluna imageUrl. O site extrai o identificador e usa a miniatura do Drive automaticamente no catálogo, detalhes, sacola e painel. O arquivo deve ser uma imagem e estar disponível para qualquer pessoa com o link. O endereço original é mantido na planilha. Uploads locais em base64 continuam disponíveis apenas no modo local. Quando não há URL, o site usa uma das fotos da referência.
+
+## Tamanhos e escolha do cliente
+
+No cadastro, marque vários tamanhos (PP, P, M, G etc.) ou informe numerações e tamanhos personalizados separados por vírgula, como `36, 37, 38`. A coluna `size` continua sendo usada, agora com a lista de tamanhos. Produtos antigos com um único tamanho continuam funcionando. O cliente escolhe um tamanho na página do produto antes de adicionar à sacola. O mesmo produto em tamanhos diferentes aparece em linhas separadas, e o pedido no WhatsApp informa somente o tamanho escolhido em cada linha. A finalização verifica se cada tamanho ainda está disponível no catálogo carregado. Atualize a implantação do Apps Script para aplicar a validação de tamanhos no servidor.
 
 ## Textos
 
@@ -28,7 +35,7 @@ A aba Textos usa as colunas `chave` e `valor`. As chaves são `announcement`, `t
 
 Após substituir `code.gs`, execute `configurar` e publique uma nova versão da implantação existente. A aba **Favoritos** será criada com as colunas `email`, `productId`, `createdAt`. O site consulta e altera os favoritos usando o token de sessão. O servidor obtém o e-mail da sessão e ignora qualquer e-mail enviado pelo navegador. Adições e remoções são idempotentes e ficam salvas entre acessos. Peças removidas do catálogo deixam de aparecer nos favoritos. Os favoritos antigos do modo visitante não são importados automaticamente.
 
-Para finalizar, o cliente entra na conta, abre a sacola, preenche nome, telefone e opção de recebimento e revisa a mensagem. O WhatsApp abre para **5511953594351** com o pedido preenchido. O cliente ainda precisa tocar em enviar no WhatsApp. A aplicação não confirma envio, pagamento ou reserva e mantém a sacola. Produtos, quantidades, valores, dados do cliente e entrega estão na mensagem. O frete não está incluído no subtotal e será combinado com a loja, assim como o pagamento. Nenhum dado de cartão é solicitado. O pedido não é armazenado na planilha nesta versão.
+Para finalizar, o cliente entra na conta, abre a sacola, preenche nome, telefone e opção de recebimento e revisa a mensagem. O WhatsApp abre para **5511914981491** com o pedido preenchido. O cliente ainda precisa tocar em enviar no WhatsApp. A aplicação não confirma envio, pagamento ou reserva e mantém a sacola. Produtos, quantidades, valores, dados do cliente e entrega estão na mensagem. O frete não está incluído no subtotal e será combinado com a loja, assim como o pagamento. Nenhum dado de cartão é solicitado. O pedido não é armazenado na planilha nesta versão.
 
 ### Cadastro de clientes
 

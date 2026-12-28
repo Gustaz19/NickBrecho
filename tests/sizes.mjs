@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {productSizes,validateSizes,chosenSize,cartItemKey,addCartItem} from '../src/sizes.js';
+
+const product={id:1,name:'Blusa',size:'P, M, G',price:49.9};
+assert.deepEqual(productSizes({size:' P, M;G / P | 38 '}),['P','M','G','38']);
+assert.deepEqual(productSizes({size:'Tamanho único'}),['Tamanho único']);
+assert.ok(validateSizes({size:', ;'}));
+assert.ok(validateSizes({size:'a'.repeat(21)}));
+assert.equal(validateSizes(product),'');
+assert.throws(()=>chosenSize(product),/Escolha o tamanho/);
+assert.throws(()=>chosenSize(product,'GG'),/não está mais disponível/);
+assert.equal(chosenSize({size:'M'}),'M');
+assert.equal(chosenSize(product,' M '),'M');
+let cart=addCartItem([],product,'P');
+cart=addCartItem(cart,product,'M');
+cart=addCartItem(cart,product,'P');
+assert.equal(cart.length,2);
+assert.deepEqual(cart.map(p=>[p.selectedSize,p.qty]),[['P',2],['M',1]]);
+assert.notEqual(cartItemKey(cart[0]),cartItemKey(cart[1]));
+const remaining=cart.filter(p=>cartItemKey(p)!==cartItemKey(cart[0]));
+assert.equal(remaining[0].selectedSize,'M');
+assert.equal(remaining[0].qty,1);
+assert.throws(()=>addCartItem(cart,product,'GG'));
+console.log('Tamanhos — seleção obrigatória, tamanhos únicos, normalização e sacola separada por tamanho aprovados.');

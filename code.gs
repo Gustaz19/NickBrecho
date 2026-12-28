@@ -4,7 +4,7 @@
  * Opcionalmente defina TEST_EMAIL e TEST_PASSWORD para habilitar um cliente de teste.
  * Implante como aplicativo da Web, executando como você, com acesso para qualquer pessoa.
  */
-const COLUNAS = ['id','name','category','type','price','size','tag','subtitle','description','image','imageUrl'];
+const COLUNAS = ['id','name','category','type','price','size','tag','subtitle','description','image','imageUrl','imageUrls'];
 const COLUNAS_USUARIOS = ['id','name','email','passwordHash','salt','role','createdAt'];
 const TEXTOS = {announcement:'Uma nova história para cada peça. Uma escolha melhor para o planeta.',title:'Vista estilo,',titleAccent:'faça o bem!',heroDescription:'Peças cheias de história para criar a sua. Compre, venda e reuse com propósito.',featuredTitle:'Destaques da semana',purposeTitle:'Moda com propósito. Estilo com afeto.',purposeDescription:'Quando uma peça ganha uma nova casa, uma nova história começa.'};
 function configurar() {
@@ -19,7 +19,7 @@ function configurar() {
   props.setProperty('SPREADSHEET_ID',ss.getId());
   usuarios_();
   favoritosSheet_();
-  let products=ss.getSheetByName('Produtos');if(!products){products=ss.insertSheet('Produtos');products.appendRow(COLUNAS);products.setFrozenRows(1);}
+  let products=ss.getSheetByName('Produtos');if(!products){products=ss.insertSheet('Produtos');products.appendRow(COLUNAS);products.setFrozenRows(1);}else if(!products.getDataRange().getValues()[0]?.[COLUNAS.length-1]){products.getRange(1,COLUNAS.length,1,1).setValues([['imageUrls']]);}
   let texts=ss.getSheetByName('Textos');if(!texts){texts=ss.insertSheet('Textos');texts.appendRow(['chave','valor']);Object.keys(TEXTOS).forEach(k=>texts.appendRow([k,TEXTOS[k]]));texts.setFrozenRows(1);}
   ['ADMIN','TEST'].forEach(prefix=>{const password=props.getProperty(prefix+'_PASSWORD');if(password){const salt=Utilities.getUuid();props.setProperty(prefix+'_SALT',salt);props.setProperty(prefix+'_HASH',hash_(salt+password));props.deleteProperty(prefix+'_PASSWORD');}});
 }
@@ -38,9 +38,9 @@ function usuarios_(){
   return sheet;
 }
 function json_(data){return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);}
-function products_(){const rows=sheet_('Produtos').getDataRange().getValues();return rows.slice(1).filter(r=>r[0]).map(r=>{const p={};COLUNAS.forEach((key,i)=>p[key]=key==='price'?Number(r[i]):String(r[i]??''));return p;});}
+function products_(){const rows=sheet_('Produtos').getDataRange().getValues();return rows.slice(1).filter(r=>r[0]).map(r=>{const p={};COLUNAS.forEach((key,i)=>p[key]=key==='price'?Number(r[i]):String(r[i]??''));p.imageUrls=photoUrls_(p);return p;});}
 function texts_(){return sheet_('Textos').getDataRange().getValues().slice(1).reduce((a,r)=>{if(Object.prototype.hasOwnProperty.call(TEXTOS,r[0]))a[r[0]]=String(r[1]);return a;},{...TEXTOS});}
-function doGet(){try{return json_({ok:true,apiVersion:2,capabilities:['customerRegistration','accountFavorites'],products:products_(),texts:texts_()});}catch(e){return json_({ok:false,error:e.message});}}
+function doGet(){try{return json_({ok:true,apiVersion:2,capabilities:['customerRegistration','accountFavorites','productGallery'],products:products_(),texts:texts_()});}catch(e){return json_({ok:false,error:e.message});}}
 function login_(data){
   const props=PropertiesService.getScriptProperties(),cache=CacheService.getScriptCache();
   const email=String(data.email||'').trim().toLowerCase(),key='attempt:'+hash_(email),attempts=Number(cache.get(key)||0);
@@ -85,7 +85,8 @@ function favoritos_(data){
   }finally{lock.releaseLock();}
 }
 function text_(value,max){const s=String(value??'').trim();if(s.length>max)throw new Error('Texto maior que o permitido.');return /^[=+@-]/.test(s)?"'"+s:s;}
-function validate_(data){const p={};COLUNAS.forEach(k=>p[k]=text_(data[k],k==='description'?2000: k==='imageUrl'?2000:180));p.id=text_(data.id||Utilities.getUuid(),100);p.price=Number(data.price);if(!p.name||!p.type||!p.size||!p.description||!Number.isFinite(p.price)||p.price<=0)throw new Error('Preencha nome, tipo, tamanho, descrição e preço válido.');if(!['Feminino','Masculino','Infantil','Calçados','Acessórios'].includes(p.category))throw new Error('Categoria inválida.');if(p.imageUrl&&!/^https:\/\//i.test(p.imageUrl))throw new Error('No Google Sheets, informe uma URL HTTPS pública para a foto.');if(!['clothes','shoes','denim','blouse'].includes(p.image))p.image='clothes';return p;}
+function photoUrls_(data){let urls=data.imageUrls;if(typeof urls==='string'&&urls){try{urls=JSON.parse(urls)}catch{throw new Error('Lista de fotos inválida.');}}if(urls!=null&&urls!==''&&!Array.isArray(urls))throw new Error('Lista de fotos inválida.');if(Array.isArray(urls)&&urls.some(url=>typeof url!=='string'))throw new Error('Link de foto inválido.');const photos=Array.isArray(urls)?urls.map(url=>url.trim()).filter(Boolean):[];return photos.length?photos:(data.imageUrl?[String(data.imageUrl).trim()]:[]);}
+function validate_(data){const p={};COLUNAS.filter(k=>k!=='imageUrls').forEach(k=>p[k]=text_(data[k],k==='description'?2000: k==='imageUrl'?2000:180));p.id=text_(data.id||Utilities.getUuid(),100);p.price=Number(data.price);const sizes=[...new Set(String(data.size||'').split(/[,;|/]/).map(size=>size.trim()).filter(Boolean))];if(!sizes.length||sizes.some(size=>size.length>20)||sizes.join(', ').length>180)throw new Error('Escolha tamanhos válidos, separados por vírgula, com até 20 caracteres cada.');p.size=text_(sizes.join(', '),180);if(!p.name||!p.type||!p.size||!p.description||!Number.isFinite(p.price)||p.price<=0)throw new Error('Preencha nome, tipo, tamanho, descrição e preço válido.');if(!['Feminino','Masculino','Infantil','Calçados','Acessórios'].includes(p.category))throw new Error('Categoria inválida.');const photos=photoUrls_(data);if(photos.length>5)throw new Error('Adicione no máximo 5 fotos por produto.');if(photos.some(url=>url.length>2000||!/^https:\/\//i.test(url)))throw new Error('No Google Sheets, informe links HTTPS públicos com até 2000 caracteres para as fotos.');p.imageUrl=photos[0]||'';p.imageUrls=JSON.stringify(photos);if(!['clothes','shoes','denim','blouse'].includes(p.image))p.image='clothes';return p;}
 function doPost(e){let lock;try{
   const data=JSON.parse(e.postData.contents||'{}');if(data.action==='login')return json_({ok:true,...login_(data)});
   if(data.action==='register')return json_({ok:true,...register_(data)});
